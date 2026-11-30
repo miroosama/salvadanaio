@@ -4,6 +4,7 @@ import { cookieToInitialState } from "wagmi";
 import { Analytics } from "@vercel/analytics/next";
 import Providers from "@/providers/Providers";
 import { wagmiConfig } from "@/config/wagmi";
+import AssistantWidget from "@/components/AssistantWidget";
 import "./globals.css";
 
 // Absolute base so OG/Twitter image URLs resolve. Default to the real domain in
@@ -51,7 +52,10 @@ export default function RootLayout({
   return (
     <html lang="it">
       <body>
-        <Providers initialState={initialState}>{children}</Providers>
+        <Providers initialState={initialState}>
+          {children}
+          <AssistantWidget />
+        </Providers>
         <Analytics />
       </body>
     </html>
