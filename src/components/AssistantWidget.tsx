@@ -144,6 +144,8 @@ export default function AssistantWidget() {
       ? {
           height: vp.kb > 0 ? vp.height : Math.round(vp.height * 0.85),
           bottom: vp.kb,
+          // Glide with the keyboard (~0.25s) instead of snapping — kills the blink.
+          transition: "height 0.25s ease-out, bottom 0.25s ease-out",
         }
       : {};
 
