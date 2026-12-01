@@ -8,6 +8,7 @@ import DepositModal from "./DepositModal";
 import WithdrawModal from "./WithdrawModal";
 import FundModal from "./FundModal";
 import TestnetFaucet from "./TestnetFaucet";
+import { useAssistant } from "./AssistantContext";
 import { LockIcon } from "@/components/Icons";
 import { IS_TESTNET, isConfigured, netYield } from "@/lib/constants";
 import { useAaveApy } from "@/hooks/useAaveApy";
@@ -34,6 +35,18 @@ export default function Dashboard() {
   const [showDeposit, setShowDeposit] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showFund, setShowFund] = useState(false);
+
+  // Point the assistant's starter chips at the friction point the user is
+  // entering — set directly in the open handlers, no derived-state effect.
+  const { setTopic } = useAssistant();
+  const openFund = () => {
+    setTopic("funding");
+    setShowFund(true);
+  };
+  const openWithdraw = () => {
+    setTopic("withdraw");
+    setShowWithdraw(true);
+  };
 
   const hasDeposit = parseFloat(vaultBalance) > 0;
   const hasUsdc = parseFloat(usdcBalance) > 0;
@@ -126,7 +139,7 @@ export default function Dashboard() {
           // Empty mainnet wallet: the one thing to do is add funds.
           <>
             <button
-              onClick={() => setShowFund(true)}
+              onClick={openFund}
               disabled={!isCorrectChain}
               className="w-full mt-6 py-3.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 disabled:bg-warmGray-200 disabled:text-warmGray-400 text-white font-semibold text-base transition active:scale-[0.97] shadow-sm"
             >
@@ -148,7 +161,7 @@ export default function Dashboard() {
                 Deposita
               </button>
               <button
-                onClick={() => setShowWithdraw(true)}
+                onClick={openWithdraw}
                 disabled={!hasDeposit || !isCorrectChain}
                 className="flex-1 py-3.5 rounded-xl bg-warmGray-100 hover:bg-warmGray-200 disabled:opacity-40 text-warmGray-700 font-semibold text-base transition active:scale-[0.97]"
               >
@@ -165,7 +178,7 @@ export default function Dashboard() {
                 (top up, or buy more without draining to find the button). */}
             {!IS_TESTNET && (
               <button
-                onClick={() => setShowFund(true)}
+                onClick={openFund}
                 className="w-full text-center text-sm font-medium text-terracotta-600 hover:text-terracotta-700 underline underline-offset-4 decoration-terracotta-300 transition mt-3"
               >
                 Aggiungi fondi

@@ -1,17 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAccount } from "wagmi";
 import ModalPortal from "./ModalPortal";
+import { useAssistant, type AssistantTopic } from "./AssistantContext";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-// Starter chips — the two real friction points (funding + withdrawal) plus the
-// trust question. Phase 6 will swap these contextually per screen.
-const STARTERS = [
-  "Come carico i fondi?",
-  "Come prelevo i miei soldi?",
-  "È sicuro?",
-];
+// Starter chips per friction point. Screens set the topic; the metamask set is
+// chosen here from the connected wallet.
+const CHIPS: Record<AssistantTopic, string[]> = {
+  default: ["Come carico i fondi?", "Come prelevo i miei soldi?", "È sicuro?"],
+  funding: [
+    "Come compro USDC?",
+    "Posso usare Apple Pay?",
+    "Quanto ci mette ad arrivare?",
+  ],
+  withdraw: [
+    "I miei soldi sono al sicuro?",
+    "Perché non è tutto disponibile ora?",
+    "Quanto ci mette?",
+  ],
+  metamask: [
+    "Perché devo pagare il gas?",
+    "Ho un account smart?",
+    "Come passo alla via Coinbase?",
+  ],
+};
 
 function ChatIcon({ className }: { className?: string }) {
   return (
@@ -66,6 +81,16 @@ export default function AssistantWidget() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Starter chips follow the screen. A modal sets the topic; otherwise a
+  // MetaMask (injected) user gets the gas/account chips, everyone else default.
+  const { topic } = useAssistant();
+  const { connector, isConnected } = useAccount();
+  const isInjected =
+    isConnected && !!connector && connector.id !== "coinbaseWalletSDK";
+  const effectiveTopic: AssistantTopic =
+    topic !== "default" ? topic : isInjected ? "metamask" : "default";
+  const chips = CHIPS[effectiveTopic];
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -210,7 +235,7 @@ export default function AssistantWidget() {
                   caricare o prelevare i fondi.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {STARTERS.map((s) => (
+                  {chips.map((s) => (
                     <button
                       key={s}
                       onClick={() => send(s)}
