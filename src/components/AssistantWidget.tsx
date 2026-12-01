@@ -105,6 +105,25 @@ export default function AssistantWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // Mobile: keep the sheet above the on-screen keyboard. iOS doesn't shrink the
+  // layout viewport for the keyboard, so a bottom-anchored sheet gets covered.
+  // The visual viewport DOES shrink — measure how much is hidden and push the
+  // sheet up by it (via the --kb CSS var). Desktop (sm+) ignores --kb.
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    if (!open || typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const onChange = () =>
+      setKb(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    onChange();
+    vv.addEventListener("resize", onChange);
+    vv.addEventListener("scroll", onChange);
+    return () => {
+      vv.removeEventListener("resize", onChange);
+      vv.removeEventListener("scroll", onChange);
+    };
+  }, [open]);
+
   const send = async (q: string) => {
     const question = q.trim();
     if (!question || loading) return;
@@ -203,7 +222,10 @@ export default function AssistantWidget() {
 
       {/* Open panel — bottom sheet on mobile, floating card bottom-right on web. */}
       {open && (
-        <div className="fixed z-50 flex flex-col bg-card overflow-hidden shadow-modal inset-x-0 bottom-0 h-[85vh] rounded-t-2xl border-t-[1.5px] border-mint-200 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:left-auto sm:w-[380px] sm:h-[560px] sm:max-h-[calc(100vh-2.5rem)] sm:rounded-2xl sm:border-[1.5px]">
+        <div
+          style={{ "--kb": `${kb}px` } as React.CSSProperties}
+          className="fixed z-50 flex flex-col bg-card overflow-hidden shadow-modal inset-x-0 bottom-[var(--kb,0px)] h-[85dvh] max-h-[calc(100dvh-var(--kb,0px))] rounded-t-2xl border-t-[1.5px] border-mint-200 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:left-auto sm:w-[380px] sm:h-[560px] sm:max-h-[calc(100vh-2.5rem)] sm:rounded-2xl sm:border-[1.5px]"
+        >
           {/* Verde-menta header — vintage Italian mint (Vespa / F40), NOT clinical
               teal. Soft pastel + ink text reads elegant; white-on-saturated read
               like scrubs. Swatch is local on purpose (doesn't touch app-wide mint).
