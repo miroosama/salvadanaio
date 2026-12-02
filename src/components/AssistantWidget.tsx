@@ -266,8 +266,10 @@ export default function AssistantWidget() {
             </button>
           </div>
 
-          {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-3">
+          {/* Messages — bottom-anchored (min-h-full + justify-end) so a short
+              conversation sits just above the input instead of stranded at the top. */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain">
+            <div className="min-h-full flex flex-col justify-end gap-3 px-4 py-4">
             {messages.length === 0 && (
               <div className="space-y-4">
                 <p className="text-warmGray-600 text-sm leading-relaxed">
@@ -314,6 +316,7 @@ export default function AssistantWidget() {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {/* Input */}
@@ -330,6 +333,10 @@ export default function AssistantWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Scrivi una domanda…"
               maxLength={1000}
+              autoComplete="off"
+              enterKeyHint="send"
+              inputMode="text"
+              autoCapitalize="sentences"
               className="flex-1 bg-warmGray-50 border border-warmGray-200 rounded-full px-4 py-2.5 text-sm text-ink placeholder:text-warmGray-400 outline-none focus:border-mint-300 focus:ring-2 focus:ring-mint-100 transition"
             />
             <button

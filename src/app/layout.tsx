@@ -35,6 +35,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   // Prevent zoom on input focus on iOS
   userScalable: false,
+  // Let supporting browsers (Chrome Android) resize layout for the keyboard.
+  interactiveWidget: "resizes-content",
   themeColor: "#F4DBCB",
 };
 
