@@ -110,7 +110,7 @@ export default function AssistantWidget() {
   // keyboard, so CSS units (vh/dvh) can't be trusted — we measure the visible
   // area and set height + bottom in px. Desktop (sm+) ignores all of this.
   const [isMobile, setIsMobile] = useState(false);
-  const [vp, setVp] = useState<{ height: number; kb: number } | null>(null);
+  const [vp, setVp] = useState<{ height: number; offsetTop: number } | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
@@ -120,14 +120,13 @@ export default function AssistantWidget() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  // Mobile is a full-screen sheet sized to the visual viewport. iOS doesn't shrink
+  // the layout viewport for the keyboard, so we measure it: the sheet shrinks from
+  // the bottom as the keyboard opens, keeping the input just above the keys.
   useEffect(() => {
     if (!open || typeof window === "undefined" || !window.visualViewport) return;
     const vv = window.visualViewport;
-    const onChange = () =>
-      setVp({
-        height: vv.height,
-        kb: Math.max(0, window.innerHeight - vv.height - vv.offsetTop),
-      });
+    const onChange = () => setVp({ height: vv.height, offsetTop: vv.offsetTop });
     onChange();
     vv.addEventListener("resize", onChange);
     vv.addEventListener("scroll", onChange);
@@ -137,16 +136,19 @@ export default function AssistantWidget() {
     };
   }, [open]);
 
-  // Keyboard up → fill the visible area exactly (input lands just above it).
-  // Keyboard down → an 85% peek so the page shows behind the top.
+  // Lock the page behind so dragging the sheet never scrolls or "pulls back" the app.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   const sheetStyle: React.CSSProperties =
     isMobile && vp
-      ? {
-          height: vp.kb > 0 ? vp.height : Math.round(vp.height * 0.85),
-          bottom: vp.kb,
-          // Glide with the keyboard (~0.25s) instead of snapping — kills the blink.
-          transition: "height 0.25s ease-out, bottom 0.25s ease-out",
-        }
+      ? { top: vp.offsetTop, height: vp.height, transition: "height 0.2s ease-out" }
       : {};
 
   const send = async (q: string) => {
@@ -236,20 +238,11 @@ export default function AssistantWidget() {
         </button>
       )}
 
-      {/* Mobile-only backdrop so the sheet reads as focused. On web the panel
-          floats and the page stays usable, so no backdrop there. */}
-      {open && (
-        <div
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-40 bg-black/30 sm:hidden"
-        />
-      )}
-
-      {/* Open panel — bottom sheet on mobile, floating card bottom-right on web. */}
+      {/* Open panel — full-screen sheet on mobile, floating card bottom-right on web. */}
       {open && (
         <div
           style={sheetStyle}
-          className="fixed z-50 flex flex-col bg-card overflow-hidden shadow-modal inset-x-0 bottom-0 h-[85vh] rounded-t-2xl border-t-[1.5px] border-mint-200 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:left-auto sm:w-[380px] sm:h-[560px] sm:max-h-[calc(100vh-2.5rem)] sm:rounded-2xl sm:border-[1.5px]"
+          className="fixed z-50 flex flex-col bg-card overflow-hidden shadow-modal inset-x-0 top-0 h-[100dvh] sm:inset-x-auto sm:top-auto sm:right-5 sm:bottom-5 sm:left-auto sm:w-[380px] sm:h-[560px] sm:max-h-[calc(100vh-2.5rem)] sm:rounded-2xl sm:border-[1.5px] sm:border-mint-200"
         >
           {/* Verde-menta header — vintage Italian mint (Vespa / F40), NOT clinical
               teal. Soft pastel + ink text reads elegant; white-on-saturated read
@@ -274,7 +267,7 @@ export default function AssistantWidget() {
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-3">
             {messages.length === 0 && (
               <div className="space-y-4">
                 <p className="text-warmGray-600 text-sm leading-relaxed">
