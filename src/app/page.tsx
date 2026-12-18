@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScopriOverlay from "@/components/ScopriOverlay";
 import PiggyLogo from "@/components/PiggyLogo";
+import InAppBrowserNotice from "@/components/InAppBrowserNotice";
 import { TrendIcon, BoltIcon, LockIcon, FlagIcon } from "@/components/Icons";
 import { netYield } from "@/lib/constants";
 import { useAaveApy } from "@/hooks/useAaveApy";
@@ -76,6 +77,7 @@ export default function Home() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 w-full max-w-md sm:max-w-lg mx-auto px-4 py-12 space-y-10">
+        <InAppBrowserNotice />
         <div className="text-center space-y-4">
           <PiggyLogo className="w-20 h-20 mx-auto" />
           <h1 className="font-display text-4xl text-ink leading-tight">
