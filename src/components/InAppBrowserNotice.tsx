@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 
 // In-app browsers (X, Instagram, Facebook, TikTok…) open the Coinbase Smart
 // Wallet popup in a disconnected context, severing window.opener — the connect
-// fails. No header fixes the webview; we bounce the user out to a real browser.
+// fails. iOS/X don't allow a site to force-open Safari, so the reliable paths are
+// copy-link or the in-app browser's own "Open in …" menu. The redirect button is
+// a best-effort try (works in IG/FB, ignored by X).
 export function isInAppBrowser(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
@@ -39,46 +41,43 @@ export default function InAppBrowserNotice({
 
   const browser = isAndroid ? "Chrome" : "Safari";
 
-  // iOS: the x-safari- scheme breaks out of the webview into Safari.
-  // Android: an intent URL opens Chrome. If unsupported, nothing happens and the
-  // copy-link fallback below still works.
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_URL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // clipboard blocked — the menu instruction below still works
+    }
+  };
+
+  // Best-effort escape: honored by some in-app browsers (IG/FB), ignored by X.
   const openExternally = () => {
     window.location.href = isAndroid
       ? "intent://salvadanaio.app/#Intent;scheme=https;package=com.android.chrome;end"
       : "x-safari-https://salvadanaio.app";
   };
 
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_URL);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // clipboard blocked — the open button is the primary path anyway
-    }
-  };
-
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 leading-relaxed space-y-3">
       <p className="font-semibold">Apri in {browser} per collegarti</p>
       <p className="text-amber-800">
-        Il browser dentro le app (X, Instagram, ecc.) non permette di collegare il
-        wallet. Apri Salvadanaio in {browser} con il tasto qui sotto.
+        Il browser dentro le app (X, Instagram…) non permette di collegare il
+        wallet. Copia il link e incollalo in {browser} — oppure tocca il menu
+        (⋯ o l&apos;icona di condivisione) e scegli &ldquo;Apri in {browser}&rdquo;.
       </p>
-      <div className="space-y-2">
-        <button
-          onClick={openExternally}
-          className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold transition active:scale-[0.98]"
-        >
-          Apri in {browser}
-        </button>
-        <button
-          onClick={copyLink}
-          className="w-full py-2 rounded-lg border border-amber-300 text-amber-800 font-medium transition active:scale-[0.98]"
-        >
-          {copied ? "Link copiato!" : "oppure copia il link"}
-        </button>
-      </div>
+      <button
+        onClick={copyLink}
+        className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold transition active:scale-[0.98]"
+      >
+        {copied ? `Copiato! Ora incollalo in ${browser}` : "Copia il link"}
+      </button>
+      <button
+        onClick={openExternally}
+        className="w-full text-center text-xs text-amber-700 underline underline-offset-2"
+      >
+        Prova ad aprire direttamente in {browser}
+      </button>
     </div>
   );
 }
