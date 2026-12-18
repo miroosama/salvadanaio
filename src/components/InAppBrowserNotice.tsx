@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 // In-app browsers (X/Twitter, Instagram, Facebook, TikTok, etc.) open the
 // Coinbase Smart Wallet popup in a disconnected context, severing window.opener
 // — so the wallet connect fails with Coinbase's "COOP / window.opener" error.
-// Nothing on our side fixes the webview; the fix is to send users to Safari.
+// Nothing on our side fixes the webview; the fix is to send users to a real browser.
 function isInAppBrowser(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
@@ -23,9 +23,14 @@ const SITE_URL = "https://salvadanaio.app";
 
 export default function InAppBrowserNotice() {
   const [show, setShow] = useState(false);
+  // The in-app "Open in…" menu names the system browser: Safari on iOS, Chrome
+  // on Android. Naming the right one makes the instruction tappable.
+  const [browser, setBrowser] = useState("Safari");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    const ua = navigator.userAgent || "";
+    setBrowser(/Android/i.test(ua) ? "Chrome" : "Safari");
     setShow(isInAppBrowser());
   }, []);
 
@@ -44,12 +49,11 @@ export default function InAppBrowserNotice() {
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 leading-relaxed space-y-3">
       <div>
-        <p className="font-semibold">Apri in Safari per collegarti</p>
+        <p className="font-semibold">Apri nel browser per collegarti</p>
         <p className="mt-1 text-amber-800">
-          Questo browser non permette di collegare il wallet. Apri{" "}
-          <strong>salvadanaio.app</strong> in Safari: tocca il menu del browser
-          (⋯ o l&apos;icona di condivisione) e scegli &ldquo;Apri in Safari&rdquo;,
-          oppure copia il link qui sotto.
+          Questo browser non permette di collegare il wallet. Tocca il menu (⋯ o
+          l&apos;icona di condivisione) e scegli &ldquo;Apri in {browser}&rdquo;,
+          oppure copia il link e incollalo nel browser che preferisci.
         </p>
       </div>
       <button
